@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Black Friday Game Claim</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      min-height: 100vh;
+      background: radial-gradient(circle at top, #1a1a1a, #000);
+      color: #fff;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .bf-container {
+      background: linear-gradient(145deg, #111, #1c1c1c);
+      border: 2px solid #ff002f;
+      border-radius: 20px;
+      padding: 30px;
+      width: 420px;
+      box-shadow: 0 0 30px rgba(255, 0, 47, 0.4);
+    }
+
+    .bf-header {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    .bf-header h1 {
+      margin: 0;
+      font-size: 28px;
+      letter-spacing: 2px;
+      color: #ff002f;
+    }
+
+    .bf-header p {
+      font-size: 14px;
+      opacity: 0.8;
+    }
+
+    label {
+      display: block;
+      margin: 12px 0 6px;
+      font-size: 14px;
+      opacity: 0.9;
+    }
+
+    select, input {
+      width: 100%;
+      padding: 10px;
+      border-radius: 10px;
+      border: none;
+      outline: none;
+      background: #222;
+      color: #fff;
+      font-size: 14px;
+    }
+
+    .submit-btn {
+      margin-top: 20px;
+      width: 100%;
+      background: #ff002f;
+      color: #fff;
+      border: none;
+      padding: 12px;
+      font-size: 16px;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+
+    .submit-btn:hover {
+      background: #ff3055;
+      transform: scale(1.02);
+    }
+
+    .note {
+      margin-top: 15px;
+      font-size: 12px;
+      opacity: 0.6;
+      text-align: center;
+    }
+
+    /* Dynamic platform icon display */
+    .platform-preview {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 8px;
+      padding: 8px 10px;
+      background: #181818;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 0, 47, 0.4);
+      font-size: 14px;
+    }
+
+    .platform-preview-icon {
+      font-size: 22px;
+    }
+
+    .platform-preview-label {
+      opacity: 0.9;
+    }
+  </style>
+</head>
+<body>
+
+<div class="bf-container">
+  <div class="bf-header">
+    <h1>BLACK FRIDAY SALE</h1>
+    <p>Claim your discounted game in seconds</p>
+  </div>
+
+  <form id="claimForm">
+
+    <label>Choose Platform</label>
+    <select id="platform">
+      <option value="PC">PC</option>
+      <option value="Xbox">Xbox</option>
+      <option value="PlayStation">PlayStation</option>
+    </select>
+
+    <!-- Dynamic platform icon preview -->
+    <div class="platform-preview" id="platformPreview">
+      <span class="platform-preview-icon" id="platformIcon">💻</span>
+      <span class="platform-preview-label" id="platformText">PC selected</span>
+    </div>
+
+    <label>Gaming Account</label>
+    <select id="store">
+      <option value="Steam">Steam</option>
+      <option value="Epic">Epic Games</option>
+      <option value="GOG">GOG</option>
+      <option value="Rockstar">Rockstar Launcher</option>
+      <option value="Ubisoft">Ubisoft Connect</option>
+    </select>
+
+    <label>Account Username</label>
+    <input type="text" id="username" placeholder="Enter your gaming ID" required />
+
+    <label>Account Password (Demo Field)</label>
+    <input type="password" id="password" placeholder="For demo only - do not use real passwords" required />
+
+    <label>Select Game</label>
+    <select id="game">
+      <option value="GTA V">GTA V</option>
+      <option value="Cyberpunk 2077">Cyberpunk 2077</option>
+      <option value="Red Dead Redemption 2">Red Dead Redemption 2</option>
+      <option value="Assassin's Creed Valhalla">Assassin's Creed Valhalla</option>
+    </select>
+
+    <button type="submit" class="submit-btn">Claim Now</button>
+  </form>
+
+    <div class="note">Demo system. Data is stored in a Cloudflare D1 database and you will be redirected to the selected store.</div>
+</div>
+
+<script>
+  // Dynamic platform icon behavior (unchanged)
+  const platformSelect = document.getElementById('platform');
+  const platformIconEl = document.getElementById('platformIcon');
+  const platformTextEl = document.getElementById('platformText');
+
+  const platformIcons = {
+    'PC': '💻',
+    'Xbox': '🎮',
+    'PlayStation': '🕹️'
+  };
+
+  function updatePlatformPreview() {
+    const value = platformSelect.value;
+    platformIconEl.textContent = platformIcons[value] || '💻';
+    platformTextEl.textContent = value + ' selected';
+  }
+
+  platformSelect.addEventListener('change', updatePlatformPreview);
+  updatePlatformPreview();
+
+  // Submit handler – Cloudflare Pages + D1 backend
+  document.getElementById('claimForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+
+    const data = {
+      platform: document.getElementById('platform').value,
+      store: document.getElementById('store').value,
+      username: document.getElementById('username').value,
+      password: document.getElementById('password').value,
+      game: document.getElementById('game').value
+    };
+
+    try {
+      const response = await fetch('/api/claim', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(data)
+      });
+
+      if (!response.ok) {
+        console.error('Backend returned status', response.status);
+        throw new Error('Failed to save claim');
+      }
+
+      const store = data.store;
+      const storeUrls = {
+        'Steam': 'https://store.steampowered.com/',
+        'Epic': 'https://store.epicgames.com/',
+        'GOG': 'https://www.gog.com/',
+        'Rockstar': 'https://store.rockstargames.com/',
+        'Ubisoft': 'https://store.ubisoft.com/'
+      };
+
+      const redirectUrl = storeUrls[store] || 'https://www.google.com';
+
+      alert('Game claim saved successfully! Redirecting you to ' + store + '...');
+      window.location.href = redirectUrl;
+
+    } catch (err) {
+      console.error(err);
+      alert('Error saving your claim. Check your Cloudflare function / D1 binding.');
+    }
+  });
+</script>
+
+</body>
+</html>
